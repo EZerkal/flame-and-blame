@@ -1,0 +1,43 @@
+name: Publish WebGL demo
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/static.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and unpack the latest WebGL release
+        run: |
+          curl --fail --silent --show-error --location --retry 3             "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/flame-and-blame-webgl.zip"             --output webgl.zip
+          unzip -q webgl.zip -d site
+          test -s site/index.html
+          test -d site/Build
+          test -d site/TemplateData
+      - name: Upload the Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
